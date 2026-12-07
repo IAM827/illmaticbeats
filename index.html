@@ -142,8 +142,23 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   opacity:0;
   transition:left 80ms linear,opacity 140ms ease-out
 }
+.meter-flash{
+  position:absolute;
+  top:0;
+  left:0%;
+  width:22px;
+  height:100%;
+  margin-left:-11px;
+  border-radius:999px;
+  background:var(--yellow);
+  box-shadow:0 0 8px rgba(255,225,77,.9);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 110ms ease-out,left 65ms linear
+}
 .playing.meter-fallback .meter-fill{animation:meterPulse 1s ease-in-out infinite alternate}
 .playing.meter-fallback .meter-peak{opacity:.75;animation:peakDrift 1s ease-in-out infinite alternate}
+.playing.meter-fallback .meter-flash{animation:kickFlashFallback 1s ease-in-out infinite}
 @keyframes meterPulse{
   from{width:16%}
   to{width:82%}
@@ -151,6 +166,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 @keyframes peakDrift{
   from{left:22%}
   to{left:86%}
+}
+@keyframes kickFlashFallback{
+  0%,70%,100%{left:28%;opacity:0}
+  76%{left:64%;opacity:.9}
 }
 .vol{
   display:flex;
@@ -223,8 +242,8 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem;line-height:1.4}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .meter-fill,.meter-peak{transition:none}
-  .playing.meter-fallback .meter-fill,.playing.meter-fallback .meter-peak{animation:none}
+  .meter-fill,.meter-peak,.meter-flash{transition:none}
+  .playing.meter-fallback .meter-fill,.playing.meter-fallback .meter-peak,.playing.meter-fallback .meter-flash{animation:none}
 }
 </style>
 </head>
@@ -258,6 +277,7 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem;line-height:1.4}
         <div class="meter" aria-hidden="true">
           <div class="meter-fill" id="meterFill"></div>
           <div class="meter-peak" id="meterPeak"></div>
+          <div class="meter-flash" id="meterFlash"></div>
         </div>
         <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9"></label>
         <div id="msg" role="status"></div>
@@ -323,11 +343,15 @@ let repeatMode = 'off';
 let shuffled = false;
 let history = [];
 
-// In-player beat meter with drifting peak hold
+// In-player beat meter with drifting peak hold and kick transient flash
 const meterFill = $('meterFill');
 const meterPeak = $('meterPeak');
+const meterFlash = $('meterFlash');
 let peakPct = 0;
 let smoothedSub = 0;
+let kickFloor = 0;
+let flashAlpha = 0;
+let flashPos = 0;
 
 // Web Audio API beat analyzer
 let audioCtx = null;
@@ -347,7 +371,7 @@ function initAudioAnalyser(){
     const source = audioCtx.createMediaElementSource(a);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.76;
+    analyser.smoothingTimeConstant = 0.72;
     source.connect(analyser);
     analyser.connect(audioCtx.destination);
     freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -361,10 +385,15 @@ function initAudioAnalyser(){
 function resetMeter(){
   peakPct = 0;
   smoothedSub = 0;
+  kickFloor = 0;
+  flashAlpha = 0;
+  flashPos = 0;
   meterFill.style.width = '0%';
   meterFill.style.boxShadow = 'none';
   meterPeak.style.left = '0%';
   meterPeak.style.opacity = '0';
+  meterFlash.style.left = '0%';
+  meterFlash.style.opacity = '0';
 }
 
 function drawBeat(){
@@ -374,7 +403,7 @@ function drawBeat(){
   }
   analyser.getByteFrequencyData(freqData);
 
-  // Sub-bass (bins 1..6) for subtle glow pulse
+  // Sub-bass / kick bins (1..6) for transient flash and glow pulse
   const subEnd = Math.min(7, freqData.length);
   let subSum = 0;
   for (let b = 1; b < subEnd; b++){
@@ -382,6 +411,14 @@ function drawBeat(){
   }
   const rawSub = subSum / Math.max(1, subEnd - 1) / 255;
   smoothedSub = smoothedSub * 0.65 + rawSub * 0.35;
+
+  // Detect sharp kick spikes relative to recent rolling floor
+  const kickDelta = rawSub - kickFloor;
+  if (rawSub > kickFloor) {
+    kickFloor = kickFloor * 0.8 + rawSub * 0.2;
+  } else {
+    kickFloor = kickFloor * 0.94 + rawSub * 0.06;
+  }
 
   // Low-to-mid energy (first half of bins) for main meter level
   const binLimit = Math.max(1, Math.floor(freqData.length * 0.5));
@@ -398,12 +435,22 @@ function drawBeat(){
     peakPct = Math.max(pct, peakPct - 0.85);
   }
 
+  if (kickDelta > 0.14 && rawSub > 0.32) {
+    flashAlpha = Math.min(1, 0.55 + kickDelta * 2.2);
+    flashPos = Math.min(96, Math.max(8, pct));
+  } else {
+    flashAlpha = Math.max(0, flashAlpha - 0.14);
+  }
+
   const glowAlpha = Math.min(0.55, smoothedSub * 0.7).toFixed(2);
   meterFill.style.width = pct.toFixed(1) + '%';
   meterFill.style.boxShadow = `0 0 ${Math.round(4 + smoothedSub * 10)}px rgba(224,22,107,${glowAlpha})`;
 
   meterPeak.style.left = peakPct.toFixed(1) + '%';
   meterPeak.style.opacity = peakPct > 6 ? '0.85' : '0';
+
+  meterFlash.style.left = flashPos.toFixed(1) + '%';
+  meterFlash.style.opacity = flashAlpha > 0.02 ? flashAlpha.toFixed(2) : '0';
 
   rafId = requestAnimationFrame(drawBeat);
 }
