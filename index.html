@@ -38,10 +38,22 @@ nav a:hover{color:var(--yellow)}
 h1{
   font:800 clamp(2.4rem,10.5vw,7.5rem)/.95 'Bricolage Grotesque',sans-serif;
   letter-spacing:-.03em;
-  color:#fff
+  color:#fff;
+  transform-origin:left center;
+  transition:transform 75ms ease-out;
+  will-change:transform
 }
 .hero p{margin-top:1.6rem;max-width:34ch;font-size:1.25rem;color:var(--mute)}
-.eq{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:2rem}
+.eq{
+  display:flex;
+  gap:4px;
+  align-items:flex-end;
+  height:64px;
+  margin-top:2rem;
+  transform-origin:center bottom;
+  transition:transform 75ms ease-out;
+  will-change:transform
+}
 .eq i{
   flex:1;
   max-width:14px;
@@ -144,7 +156,7 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
 @media(max-width:760px){.player{grid-template-columns:1fr}nav a{margin:0 1rem 0 0}}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .eq i{transition:none}
+  h1,.eq,.eq i{transition:none;transform:none}
   .playing.eq-fallback .eq i{animation:none}
 }
 </style>
@@ -157,7 +169,7 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
   </header>
 
   <div class="hero" id="top">
-    <h1>ILLMATIC<br>BEATS</h1>
+    <h1 id="heroTitle">ILLMATIC<br>BEATS</h1>
     <p>Original instrumentals, ready to record over and ready to license.</p>
     <div class="eq" id="eq" aria-hidden="true"></div>
   </div>
@@ -236,8 +248,9 @@ let repeatMode = 'off';
 let shuffled = false;
 let history = [];
 
-// Equalizer bars: 28 frequency-mapped bars
+// Equalizer bars & bass-reactive elements
 const eq = $('eq');
+const heroTitle = $('heroTitle');
 const BAR_COUNT = 28;
 const bars = [];
 const restingHeights = [];
@@ -258,6 +271,7 @@ let audioCtx = null;
 let analyser = null;
 let freqData = null;
 let rafId = null;
+let smoothedBass = 0;
 
 function initAudioAnalyser(){
   if (analyser) return true;
@@ -282,10 +296,13 @@ function initAudioAnalyser(){
   }
 }
 
-function resetBars(){
+function resetVisuals(){
   for (let n = 0; n < bars.length; n++){
     bars[n].style.height = restingHeights[n] + '%';
   }
+  smoothedBass = 0;
+  eq.style.transform = 'scale(1)';
+  heroTitle.style.transform = 'scale(1)';
 }
 
 function drawBeat(){
@@ -295,10 +312,25 @@ function drawBeat(){
   }
   analyser.getByteFrequencyData(freqData);
 
+  // Measure sub/low-bass bins (1..9) for a subtle beat pulse
+  let bassSum = 0;
+  const bassStart = 1;
+  const bassEnd = Math.min(10, freqData.length);
+  for (let b = bassStart; b < bassEnd; b++){
+    bassSum += freqData[b];
+  }
+  const rawBass = bassSum / Math.max(1, bassEnd - bassStart) / 255;
+  smoothedBass = smoothedBass * 0.65 + rawBass * 0.35;
+
+  const punchBass = Math.pow(Math.max(0, (smoothedBass - 0.25) / 0.75), 1.35);
+  const eqScale = (1 + punchBass * 0.035).toFixed(4);
+  const titleScale = (1 + punchBass * 0.015).toFixed(4);
+  eq.style.transform = `scale(${eqScale})`;
+  heroTitle.style.transform = `scale(${titleScale})`;
+
   // Focus on lower/mid-bass/snare bins where kicks and beats punch hardest
   const usableBins = Math.max(BAR_COUNT, Math.floor(freqData.length * 0.65));
   for (let n = 0; n < BAR_COUNT; n++){
-    // Slightly favor sub/low-mid frequencies on the left for stronger kick/beat response
     const startBin = Math.floor(Math.pow(n / BAR_COUNT, 1.35) * usableBins);
     const endBin = Math.max(startBin + 1, Math.floor(Math.pow((n + 1) / BAR_COUNT, 1.35) * usableBins));
 
@@ -306,7 +338,7 @@ function drawBeat(){
     for (let b = startBin; b < endBin; b++){
       sum += freqData[b];
     }
-    const avg = sum / (endBin - startBin) / 255; // 0..1
+    const avg = sum / (endBin - startBin) / 255;
     const punch = Math.pow(avg, 1.15);
     const heightPct = Math.min(100, Math.max(restingHeights[n], punch * 100));
     bars[n].style.height = heightPct.toFixed(1) + '%';
@@ -332,7 +364,7 @@ function load(n, play, recordHistory = true){
   $('sub').textContent = `${t.genre} \u00b7 ${t.bpm} BPM \u00b7 ${t.key}`;
   $('msg').textContent = '';
   $('seek').value = 0; $('cur').textContent = '0:00'; $('dur').textContent = '0:00';
-  resetBars();
+  resetVisuals();
   render();
   if (play) a.play().catch(() => {});
 }
@@ -436,7 +468,7 @@ a.onpause = () => {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
-  resetBars();
+  resetVisuals();
 };
 a.onended = () => {
   if (repeatMode === 'one') {
