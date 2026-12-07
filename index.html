@@ -9,89 +9,133 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14104A;--panel:#211B73;--pink:#FF3D8B;--yellow:#FFD233;--cyan:#2DE2E6;--text:#F6F3FF;--mute:#B9B3F0}
+:root{
+  --bg:#2A0A4A;
+  --panel:#fff;
+  --pink:#E0166B;
+  --accent:#C4115C;
+  --yellow:#FFE14D;
+  --cyan:#FFE14D;
+  --text:#fff;
+  --mute:rgba(255,255,255,.9)
+}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font:400 1.05rem/1.6 'DM Sans',system-ui,sans-serif}
+body{
+  background:linear-gradient(160deg,#E5390B 0%,#D4146A 55%,#5B2BD6 100%) fixed;
+  color:var(--text);
+  font:400 1.05rem/1.6 'DM Sans',system-ui,sans-serif
+}
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .wrap{max-width:1040px;margin:0 auto;padding:0 1.25rem}
 header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;padding:1.1rem 0}
-.logo{font:900 1rem 'Unbounded',sans-serif;color:var(--yellow);text-decoration:none}
+.logo{font:800 1rem 'Bricolage Grotesque',sans-serif;color:#fff;text-decoration:none}
 nav a{margin-left:1.4rem;font-weight:700;text-decoration:none}
-nav a:hover{color:var(--pink)}
+nav a:hover{color:var(--yellow)}
 .hero{padding:3rem 0 2rem}
-h1{font:900 clamp(2.4rem,10.5vw,7.5rem)/.95 'Unbounded',sans-serif;letter-spacing:-.02em;color:var(--yellow);text-shadow:.045em .045em 0 var(--pink)}
+h1{
+  font:800 clamp(2.4rem,10.5vw,7.5rem)/.95 'Bricolage Grotesque',sans-serif;
+  letter-spacing:-.03em;
+  color:#fff
+}
 .hero p{margin-top:1.6rem;max-width:34ch;font-size:1.25rem;color:var(--mute)}
 .eq{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:2rem}
-.eq i{flex:1;max-width:14px;border-radius:3px;background:var(--cyan)}
-.eq i:nth-child(3n){background:var(--pink)}
-.eq i:nth-child(3n+1){background:var(--yellow)}
+.eq i{flex:1;max-width:14px;border-radius:3px;background:#fff}
+.eq i:nth-child(3n){background:var(--yellow)}
+.eq i:nth-child(3n+1){background:var(--bg)}
 .playing .eq i{animation:bar .9s ease-in-out infinite alternate}
 @keyframes bar{to{height:100%}}
 section{padding:3rem 0}
-h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Unbounded',sans-serif;margin-bottom:1.5rem}
-.player{display:grid;grid-template-columns:1fr 1fr;gap:1.75rem;padding:1.75rem;border-radius:28px;background:var(--panel)}
-.now h3{font:800 1.5rem/1.2 'Unbounded',sans-serif;color:var(--cyan)}
-.now p{color:var(--mute)}
-.ctrl{display:flex;align-items:center;gap:.8rem;margin:1.3rem 0}
-.ctrl button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12)}
-.ctrl button:hover{background:rgba(255,255,255,.22)}
-.ctrl .big{width:68px;height:68px;background:var(--pink);color:var(--bg)}
-.ctrl .big:hover{background:var(--yellow)}
-svg{width:50%;height:50%;fill:currentColor}
-input[type=range]{width:100%;accent-color:var(--yellow)}
-.time{display:flex;justify-content:space-between;font-size:.9rem;color:var(--mute)}
-.vol{display:flex;align-items:center;gap:.6rem;margin-top:1rem;font-size:.9rem;color:var(--mute)}
+h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Bricolage Grotesque',sans-serif;margin-bottom:1.5rem}
+.player{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1.75rem;
+  padding:1.75rem;
+  border-radius:28px;
+  background:var(--panel);
+  color:var(--bg)
+}
+.now h3{font:800 1.5rem/1.2 'Bricolage Grotesque',sans-serif;color:var(--accent)}
+.now p,.time,.vol{color:#5E4380}
+.ctrl{display:flex;align-items:center;gap:.65rem;margin:1.3rem 0;flex-wrap:wrap}
+.ctrl button{
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  background:rgba(42,10,74,.1)
+}
+.ctrl button:hover{background:rgba(42,10,74,.2)}
+.ctrl button.active{background:var(--bg);color:#fff}
+.ctrl button.active::after{
+  content:'';
+  position:absolute;
+  bottom:5px;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--yellow)
+}
+.ctrl button.active[data-repeat="one"]::after{
+  content:'1';
+  bottom:auto;
+  top:4px;
+  right:5px;
+  width:auto;
+  height:auto;
+  background:none;
+  color:var(--yellow);
+  font-size:.65rem;
+  font-weight:800;
+  line-height:1
+}
+.ctrl .big{width:66px;height:66px;background:var(--accent);color:#fff}
+.ctrl .big:hover{background:var(--bg)}
+svg{width:48%;height:48%;fill:currentColor}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.time{display:flex;justify-content:space-between;font-size:.9rem}
+.vol{display:flex;align-items:center;gap:.6rem;margin-top:1rem;font-size:.9rem}
 .vol input{max-width:140px}
-#msg{margin-top:.8rem;color:var(--yellow);font-size:.95rem;min-height:1.4em}
+#msg{margin-top:.8rem;color:#B0004A;font-size:.95rem;min-height:1.4em}
 ul{list-style:none;padding:0;display:grid;gap:.4rem;max-height:340px;overflow:auto;align-content:start}
 li button{display:flex;flex-direction:column;width:100%;padding:.7rem 1rem;border-radius:14px;text-align:left}
-li button:hover{background:rgba(255,255,255,.1)}
-li button.on{background:var(--yellow);color:var(--bg)}
+li button:hover{background:rgba(42,10,74,.08)}
+li button.on{background:var(--bg);color:#fff}
 .tt{font-weight:700}
 .meta{font-size:.88rem;opacity:.8}
 .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem}
 .tier{display:flex;flex-direction:column;padding:1.75rem;border-radius:24px;color:var(--bg)}
-.tier:nth-child(1){background:var(--cyan)}
+.tier:nth-child(1){background:#fff}
 .tier:nth-child(2){background:var(--yellow)}
-.tier:nth-child(3){background:var(--pink)}
-.tier h3{font:800 1.15rem 'Unbounded',sans-serif}
-.price{font:900 2.4rem 'Unbounded',sans-serif;margin:.6rem 0}
+.tier:nth-child(3){background:var(--bg);color:#fff}
+.tier h3{font:800 1.15rem 'Bricolage Grotesque',sans-serif}
+.price{font:800 2.4rem 'Bricolage Grotesque',sans-serif;margin:.6rem 0}
 .tier ul{display:block;max-height:none;margin-bottom:1.4rem;flex:1}
 .tier li{padding:.35rem 0;border-top:2px solid rgba(20,16,74,.18)}
-.btn{display:inline-block;padding:.8rem 1.4rem;border-radius:999px;background:var(--bg);color:var(--text);font-weight:700;text-align:center;text-decoration:none}
+.tier:nth-child(3) li{border-color:rgba(255,255,255,.25)}
+.btn{
+  display:inline-block;
+  padding:.8rem 1.4rem;
+  border-radius:999px;
+  background:var(--bg);
+  color:#fff;
+  font-weight:700;
+  text-align:center;
+  text-decoration:none
+}
 .btn:hover{background:#000}
+.tier:nth-child(3) .btn{background:var(--yellow);color:var(--bg)}
+.tier:nth-child(3) .btn:hover{background:#fff}
 .about p{max-width:62ch;margin-bottom:1rem}
-.about a{color:var(--cyan);font-weight:700}
+.about a{color:var(--yellow);font-weight:700}
 footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
 @media(max-width:760px){.player{grid-template-columns:1fr}nav a{margin:0 1rem 0 0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.playing .eq i{animation:none}}
-</style>
-<style>
-h1,h2,.logo,.now h3,.tier h3,.price{font-family:'Bricolage Grotesque',sans-serif;font-weight:800}
-:root{--bg:#2A0A4A;--text:#fff;--mute:rgba(255,255,255,.9);--yellow:#FFE14D;--cyan:#FFE14D;--pink:#E0166B}
-body{background:linear-gradient(160deg,#E5390B 0%,#D4146A 55%,#5B2BD6 100%) fixed}
-h1{color:#fff;text-shadow:none;letter-spacing:-.03em}
-.logo{color:#fff}
-.eq i{background:#fff}.eq i:nth-child(3n){background:#FFE14D}.eq i:nth-child(3n+1){background:#2A0A4A}
-.player{background:#fff;color:#2A0A4A}
-.now h3{color:#C4115C}
-.now p,.time,.vol{color:#5E4380}
-.ctrl button{background:rgba(42,10,74,.1)}
-.ctrl button:hover{background:rgba(42,10,74,.2)}
-.ctrl .big{background:#C4115C;color:#fff}
-.ctrl .big:hover{background:#2A0A4A}
-li button:hover{background:rgba(42,10,74,.08)}
-li button.on{background:#2A0A4A;color:#fff}
-#msg{color:#B0004A}
-input[type=range]{accent-color:#C4115C}
-.tier:nth-child(1){background:#fff}
-.tier:nth-child(3){background:#2A0A4A;color:#fff}
-.tier:nth-child(3) li{border-color:rgba(255,255,255,.25)}
-.tier:nth-child(3) .btn{background:#FFE14D;color:#2A0A4A}
-footer{color:rgba(255,255,255,.9)}
 </style>
 </head>
 <body>
@@ -117,6 +161,8 @@ footer{color:rgba(255,255,255,.9)}
           <button id="prev" aria-label="Previous beat"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9 12l10-7v14z"/></svg></button>
           <button id="play" class="big" aria-label="Play"><svg viewBox="0 0 24 24" id="pi"><path d="M8 5v14l11-7z"/></svg></button>
           <button id="next" aria-label="Next beat"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l10 7L5 19z"/></svg></button>
+          <button id="shuffle" aria-pressed="false" aria-label="Shuffle: Off" title="Shuffle: Off"><svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+          <button id="repeat" data-repeat="off" aria-label="Repeat: Off" title="Repeat: Off"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
         </div>
         <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">
         <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
@@ -173,14 +219,23 @@ const tracks = [
 const $ = id => document.getElementById(id), a = $('a');
 const fmt = s => isFinite(s) ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
 const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+const REPEAT_MODES = ['off', 'all', 'one'];
 let i = 0;
+let repeatMode = 'off';
+let shuffled = false;
+let history = [];
 
 function render(){
   $('list').innerHTML = tracks.map((t,n) =>
     `<li><button data-n="${n}" class="${n===i?'on':''}"><span class="tt">${t.title}</span><span class="meta">${t.genre} &middot; ${t.bpm} BPM &middot; ${t.key}</span></button></li>`).join('');
 }
-function load(n, play){
-  i = (n + tracks.length) % tracks.length;
+
+function load(n, play, recordHistory = true){
+  const nextIndex = (n + tracks.length) % tracks.length;
+  if (recordHistory && nextIndex !== i) {
+    history.push(i);
+  }
+  i = nextIndex;
   const t = tracks[i];
   a.src = t.src;
   $('now').textContent = t.title;
@@ -190,18 +245,96 @@ function load(n, play){
   render();
   if (play) a.play().catch(() => {});
 }
+
+function pickRandomIndex(){
+  if (tracks.length <= 1) return i;
+  let candidate = Math.floor(Math.random() * tracks.length);
+  while (candidate === i) {
+    candidate = Math.floor(Math.random() * tracks.length);
+  }
+  return candidate;
+}
+
+function playNext(play, fromEnded = false){
+  if (shuffled) {
+    if (!fromEnded || repeatMode === 'all' || history.length < tracks.length - 1) {
+      load(pickRandomIndex(), play, true);
+      return;
+    }
+    a.currentTime = 0;
+    $('seek').value = 0;
+    $('cur').textContent = '0:00';
+    return;
+  }
+
+  if (fromEnded && repeatMode === 'off' && i >= tracks.length - 1) {
+    a.currentTime = 0;
+    $('seek').value = 0;
+    $('cur').textContent = '0:00';
+    return;
+  }
+
+  load(i + 1, play, true);
+}
+
+function playPrev(play){
+  if (shuffled && history.length > 0) {
+    const prevIndex = history.pop();
+    load(prevIndex, play, false);
+    return;
+  }
+  load(i - 1, play, true);
+}
+
 function toggle(){ a.paused ? a.play().catch(() => {}) : a.pause(); }
 
+function toggleShuffle(){
+  shuffled = !shuffled;
+  const btn = $('shuffle');
+  btn.classList.toggle('active', shuffled);
+  btn.setAttribute('aria-pressed', String(shuffled));
+  const label = shuffled ? 'Shuffle: On' : 'Shuffle: Off';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  $('msg').textContent = label;
+}
+
+function cycleRepeat(){
+  const nextIdx = (REPEAT_MODES.indexOf(repeatMode) + 1) % REPEAT_MODES.length;
+  repeatMode = REPEAT_MODES[nextIdx];
+  const btn = $('repeat');
+  btn.dataset.repeat = repeatMode;
+  btn.classList.toggle('active', repeatMode !== 'off');
+
+  const labels = {
+    off: 'Repeat: Off',
+    all: 'Repeat: All beats',
+    one: 'Repeat: Current beat'
+  };
+  btn.setAttribute('aria-label', labels[repeatMode]);
+  btn.title = labels[repeatMode];
+  $('msg').textContent = labels[repeatMode];
+}
+
 $('play').onclick = toggle;
-$('prev').onclick = () => load(i-1, !a.paused);
-$('next').onclick = () => load(i+1, !a.paused);
-$('list').onclick = e => { const b = e.target.closest('button'); if (b) load(+b.dataset.n, true); };
+$('prev').onclick = () => playPrev(!a.paused);
+$('next').onclick = () => playNext(!a.paused, false);
+$('shuffle').onclick = toggleShuffle;
+$('repeat').onclick = cycleRepeat;
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) load(+b.dataset.n, true, true); };
 $('vol').oninput = e => a.volume = e.target.value;
 $('seek').oninput = e => { if (isFinite(a.duration)) a.currentTime = e.target.value / 1000 * a.duration; };
 
 a.onplay = () => { document.body.classList.add('playing'); $('pi').innerHTML = PAUSE; $('play').setAttribute('aria-label','Pause'); };
 a.onpause = () => { document.body.classList.remove('playing'); $('pi').innerHTML = PLAY; $('play').setAttribute('aria-label','Play'); };
-a.onended = () => load(i+1, true);
+a.onended = () => {
+  if (repeatMode === 'one') {
+    a.currentTime = 0;
+    a.play().catch(() => {});
+  } else {
+    playNext(true, true);
+  }
+};
 a.onloadedmetadata = () => $('dur').textContent = fmt(a.duration);
 a.ontimeupdate = () => { $('cur').textContent = fmt(a.currentTime); if (a.duration) $('seek').value = a.currentTime / a.duration * 1000; };
 a.onerror = () => { $('msg').textContent = `Couldn't load ${tracks[i].src}. Check the file name and folder.`; };
@@ -217,7 +350,9 @@ for (let n = 0; n < 28; n++){
 }
 $('yr').textContent = new Date().getFullYear();
 a.volume = .9;
-load(0, false);
+load(0, false, false);
 </script>
 </body>
 </html>
+
+```
