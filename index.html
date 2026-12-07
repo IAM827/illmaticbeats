@@ -114,8 +114,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   color:#5E4380
 }
 .meter{
+  position:relative;
   width:100%;
-  height:3px;
+  height:6px;
   margin-top:.65rem;
   border-radius:999px;
   background:rgba(42,10,74,.1);
@@ -125,13 +126,31 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   width:0%;
   height:100%;
   border-radius:999px;
-  background:linear-gradient(90deg,var(--accent),var(--pink));
-  transition:width 75ms linear
+  background:linear-gradient(90deg,var(--accent),var(--pink),var(--yellow));
+  background-size:140% 100%;
+  transition:width 65ms linear,box-shadow 90ms ease-out
 }
-.playing.meter-fallback .meter-fill{animation:meterPulse .9s ease-in-out infinite alternate}
+.meter-peak{
+  position:absolute;
+  top:0;
+  left:0%;
+  width:8px;
+  height:100%;
+  margin-left:-4px;
+  border-radius:999px;
+  background:var(--bg);
+  opacity:0;
+  transition:left 80ms linear,opacity 140ms ease-out
+}
+.playing.meter-fallback .meter-fill{animation:meterPulse 1s ease-in-out infinite alternate}
+.playing.meter-fallback .meter-peak{opacity:.75;animation:peakDrift 1s ease-in-out infinite alternate}
 @keyframes meterPulse{
-  from{width:18%}
-  to{width:84%}
+  from{width:16%}
+  to{width:82%}
+}
+@keyframes peakDrift{
+  from{left:22%}
+  to{left:86%}
 }
 .vol{
   display:flex;
@@ -204,8 +223,8 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem;line-height:1.4}
 }
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .meter-fill{transition:none}
-  .playing.meter-fallback .meter-fill{animation:none}
+  .meter-fill,.meter-peak{transition:none}
+  .playing.meter-fallback .meter-fill,.playing.meter-fallback .meter-peak{animation:none}
 }
 </style>
 </head>
@@ -236,7 +255,10 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem;line-height:1.4}
         </div>
         <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">
         <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-        <div class="meter" aria-hidden="true"><div class="meter-fill" id="meterFill"></div></div>
+        <div class="meter" aria-hidden="true">
+          <div class="meter-fill" id="meterFill"></div>
+          <div class="meter-peak" id="meterPeak"></div>
+        </div>
         <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9"></label>
         <div id="msg" role="status"></div>
       </div>
@@ -301,8 +323,11 @@ let repeatMode = 'off';
 let shuffled = false;
 let history = [];
 
-// Single-line beat meter
+// In-player beat meter with drifting peak hold
 const meterFill = $('meterFill');
+const meterPeak = $('meterPeak');
+let peakPct = 0;
+let smoothedSub = 0;
 
 // Web Audio API beat analyzer
 let audioCtx = null;
@@ -322,7 +347,7 @@ function initAudioAnalyser(){
     const source = audioCtx.createMediaElementSource(a);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.78;
+    analyser.smoothingTimeConstant = 0.76;
     source.connect(analyser);
     analyser.connect(audioCtx.destination);
     freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -334,7 +359,12 @@ function initAudioAnalyser(){
 }
 
 function resetMeter(){
+  peakPct = 0;
+  smoothedSub = 0;
   meterFill.style.width = '0%';
+  meterFill.style.boxShadow = 'none';
+  meterPeak.style.left = '0%';
+  meterPeak.style.opacity = '0';
 }
 
 function drawBeat(){
@@ -344,15 +374,36 @@ function drawBeat(){
   }
   analyser.getByteFrequencyData(freqData);
 
-  // Average low-to-mid energy across the first half of frequency bins
+  // Sub-bass (bins 1..6) for subtle glow pulse
+  const subEnd = Math.min(7, freqData.length);
+  let subSum = 0;
+  for (let b = 1; b < subEnd; b++){
+    subSum += freqData[b];
+  }
+  const rawSub = subSum / Math.max(1, subEnd - 1) / 255;
+  smoothedSub = smoothedSub * 0.65 + rawSub * 0.35;
+
+  // Low-to-mid energy (first half of bins) for main meter level
   const binLimit = Math.max(1, Math.floor(freqData.length * 0.5));
   let sum = 0;
   for (let b = 0; b < binLimit; b++){
     sum += freqData[b];
   }
   const avg = sum / binLimit / 255;
-  const pct = Math.min(100, Math.max(4, Math.pow(avg, 1.1) * 100));
+  const pct = Math.min(100, Math.max(4, Math.pow(avg, 1.08) * 100));
+
+  if (pct >= peakPct) {
+    peakPct = pct;
+  } else {
+    peakPct = Math.max(pct, peakPct - 0.85);
+  }
+
+  const glowAlpha = Math.min(0.55, smoothedSub * 0.7).toFixed(2);
   meterFill.style.width = pct.toFixed(1) + '%';
+  meterFill.style.boxShadow = `0 0 ${Math.round(4 + smoothedSub * 10)}px rgba(224,22,107,${glowAlpha})`;
+
+  meterPeak.style.left = peakPct.toFixed(1) + '%';
+  meterPeak.style.opacity = peakPct > 6 ? '0.85' : '0';
 
   rafId = requestAnimationFrame(drawBeat);
 }
