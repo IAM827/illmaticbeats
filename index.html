@@ -121,7 +121,19 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .vol{display:flex;align-items:center;gap:.6rem;margin-top:1rem;font-size:.9rem}
 .vol input{max-width:140px}
 #msg{margin-top:.8rem;color:#B0004A;font-size:.95rem;min-height:1.4em}
-ul{list-style:none;padding:0;display:grid;gap:.4rem;max-height:340px;overflow:auto;align-content:start}
+.track-col{display:flex;flex-direction:column;gap:.75rem}
+.filters{display:flex;flex-wrap:wrap;gap:.45rem}
+.filter-btn{
+  padding:.38rem .85rem;
+  border-radius:999px;
+  font-size:.88rem;
+  font-weight:700;
+  background:rgba(42,10,74,.09);
+  color:var(--bg)
+}
+.filter-btn:hover{background:rgba(42,10,74,.18)}
+.filter-btn.on{background:var(--accent);color:#fff}
+ul{list-style:none;padding:0;display:grid;gap:.4rem;max-height:300px;overflow:auto;align-content:start}
 li button{display:flex;flex-direction:column;width:100%;padding:.7rem 1rem;border-radius:14px;text-align:left}
 li button:hover{background:rgba(42,10,74,.08)}
 li button.on{background:var(--bg);color:#fff}
@@ -192,7 +204,10 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
         <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9"></label>
         <div id="msg" role="status"></div>
       </div>
-      <ul id="list" aria-label="Beat list"></ul>
+      <div class="track-col">
+        <div class="filters" id="filters" role="group" aria-label="Filter beats by genre"></div>
+        <ul id="list" aria-label="Beat list"></ul>
+      </div>
     </div>
     <audio id="a" preload="none" crossorigin="anonymous"></audio>
   </section>
@@ -205,19 +220,19 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
         <h3>MP3 Lease</h3>
         <div class="price">$29</div>
         <ul><li>High-quality MP3 file</li><li>Up to 50,000 streams</li><li>1 song, non-exclusive</li><li>Credit: Prod. by ILLMATIC BEATS</li></ul>
-        <a class="btn" href="mailto:hello@illmaticbeats.com?subject=MP3%20Lease">Get this license</a>
+        <a class="btn" data-license="MP3 Lease" href="mailto:hello@illmaticbeats.com?subject=MP3%20Lease">Get this license</a>
       </div>
       <div class="tier">
         <h3>WAV Lease</h3>
         <div class="price">$59</div>
         <ul><li>WAV and MP3 files</li><li>Up to 250,000 streams</li><li>1 music video</li><li>Credit: Prod. by ILLMATIC BEATS</li></ul>
-        <a class="btn" href="mailto:hello@illmaticbeats.com?subject=WAV%20Lease">Get this license</a>
+        <a class="btn" data-license="WAV Lease" href="mailto:hello@illmaticbeats.com?subject=WAV%20Lease">Get this license</a>
       </div>
       <div class="tier">
         <h3>Exclusive</h3>
         <div class="price">$299</div>
         <ul><li>WAV and track stems</li><li>Unlimited streams</li><li>Beat removed from the site</li><li>You own the sound, I keep the composition credit</li></ul>
-        <a class="btn" href="mailto:hello@illmaticbeats.com?subject=Exclusive%20License">Get this license</a>
+        <a class="btn" data-license="Exclusive License" href="mailto:hello@illmaticbeats.com?subject=Exclusive%20License">Get this license</a>
       </div>
     </div>
   </section>
@@ -239,11 +254,13 @@ const tracks = [
   {title:"Slow Burn",    genre:"R&B",      bpm:78,  key:"A min",  src:"audio/slow-burn.mp3"}
 ];
 
+const CONTACT_EMAIL = 'hello@illmaticbeats.com';
 const $ = id => document.getElementById(id), a = $('a');
 const fmt = s => isFinite(s) ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
 const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
 const REPEAT_MODES = ['off', 'all', 'one'];
 let i = 0;
+let activeGenre = 'All';
 let repeatMode = 'off';
 let shuffled = false;
 let history = [];
@@ -347,9 +364,48 @@ function drawBeat(){
   rafId = requestAnimationFrame(drawBeat);
 }
 
+function getGenres(){
+  const seen = new Set(['All']);
+  tracks.forEach(t => { if (t.genre) seen.add(t.genre); });
+  return Array.from(seen);
+}
+
+function getVisibleIndices(){
+  const indices = [];
+  tracks.forEach((t, idx) => {
+    if (activeGenre === 'All' || t.genre === activeGenre) indices.push(idx);
+  });
+  return indices;
+}
+
+function renderFilters(){
+  const genres = getGenres();
+  $('filters').innerHTML = genres.map(g =>
+    `<button type="button" class="filter-btn ${g === activeGenre ? 'on' : ''}" data-genre="${g}" aria-pressed="${g === activeGenre}">${g}</button>`
+  ).join('');
+}
+
+function updateLicenseLinks(track){
+  const beatInfo = `${track.title} (${track.bpm} BPM, ${track.key})`;
+  document.querySelectorAll('.tier .btn[data-license]').forEach(link => {
+    const tierName = link.dataset.license;
+    const subject = encodeURIComponent(`${tierName} - ${beatInfo}`);
+    const body = encodeURIComponent(`Hi ILLMATIC BEATS,\n\nI'm interested in licensing "${beatInfo}" under the ${tierName} option.\n\nArtist / Project name:\n`);
+    link.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+    link.textContent = `Get ${tierName}`;
+  });
+}
+
 function render(){
-  $('list').innerHTML = tracks.map((t,n) =>
-    `<li><button data-n="${n}" class="${n===i?'on':''}"><span class="tt">${t.title}</span><span class="meta">${t.genre} &middot; ${t.bpm} BPM &middot; ${t.key}</span></button></li>`).join('');
+  const visible = getVisibleIndices();
+  if (!visible.length) {
+    $('list').innerHTML = `<li><span class="meta">No beats in ${activeGenre}.</span></li>`;
+    return;
+  }
+  $('list').innerHTML = visible.map(n => {
+    const t = tracks[n];
+    return `<li><button data-n="${n}" class="${n===i?'on':''}"><span class="tt">${t.title}</span><span class="meta">${t.genre} &middot; ${t.bpm} BPM &middot; ${t.key}</span></button></li>`;
+  }).join('');
 }
 
 function load(n, play, recordHistory = true){
@@ -364,24 +420,25 @@ function load(n, play, recordHistory = true){
   $('sub').textContent = `${t.genre} \u00b7 ${t.bpm} BPM \u00b7 ${t.key}`;
   $('msg').textContent = '';
   $('seek').value = 0; $('cur').textContent = '0:00'; $('dur').textContent = '0:00';
+  updateLicenseLinks(t);
   resetVisuals();
   render();
   if (play) a.play().catch(() => {});
 }
 
-function pickRandomIndex(){
-  if (tracks.length <= 1) return i;
-  let candidate = Math.floor(Math.random() * tracks.length);
-  while (candidate === i) {
-    candidate = Math.floor(Math.random() * tracks.length);
-  }
-  return candidate;
+function pickRandomIndex(pool){
+  const candidates = pool.filter(idx => idx !== i);
+  if (!candidates.length) return i;
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 function playNext(play, fromEnded = false){
+  const visible = getVisibleIndices();
+  const pool = visible.length ? visible : tracks.map((_, idx) => idx);
+
   if (shuffled) {
-    if (!fromEnded || repeatMode === 'all' || history.length < tracks.length - 1) {
-      load(pickRandomIndex(), play, true);
+    if (!fromEnded || repeatMode === 'all' || history.length < pool.length - 1) {
+      load(pickRandomIndex(pool), play, true);
       return;
     }
     a.currentTime = 0;
@@ -390,23 +447,33 @@ function playNext(play, fromEnded = false){
     return;
   }
 
-  if (fromEnded && repeatMode === 'off' && i >= tracks.length - 1) {
+  const pos = pool.indexOf(i);
+  const atEnd = pos === -1 ? i >= tracks.length - 1 : pos >= pool.length - 1;
+
+  if (fromEnded && repeatMode === 'off' && atEnd) {
     a.currentTime = 0;
     $('seek').value = 0;
     $('cur').textContent = '0:00';
     return;
   }
 
-  load(i + 1, play, true);
+  const nextPoolIndex = pos === -1 ? 0 : (pos + 1) % pool.length;
+  load(pool[nextPoolIndex], play, true);
 }
 
 function playPrev(play){
+  const visible = getVisibleIndices();
+  const pool = visible.length ? visible : tracks.map((_, idx) => idx);
+
   if (shuffled && history.length > 0) {
     const prevIndex = history.pop();
     load(prevIndex, play, false);
     return;
   }
-  load(i - 1, play, true);
+
+  const pos = pool.indexOf(i);
+  const prevPoolIndex = pos === -1 ? 0 : (pos - 1 + pool.length) % pool.length;
+  load(pool[prevPoolIndex], play, true);
 }
 
 function toggle(){ a.paused ? a.play().catch(() => {}) : a.pause(); }
@@ -438,6 +505,14 @@ function cycleRepeat(){
   btn.title = labels[repeatMode];
   $('msg').textContent = labels[repeatMode];
 }
+
+$('filters').onclick = e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  activeGenre = btn.dataset.genre;
+  renderFilters();
+  render();
+};
 
 $('play').onclick = toggle;
 $('prev').onclick = () => playPrev(!a.paused);
@@ -484,6 +559,7 @@ a.onerror = () => { $('msg').textContent = `Couldn't load ${tracks[i].src}. Chec
 
 $('yr').textContent = new Date().getFullYear();
 a.volume = .9;
+renderFilters();
 load(0, false, false);
 </script>
 </body>
