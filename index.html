@@ -650,7 +650,7 @@ footer {
     </div>
 
     <!-- Audio Elements: Main Track + Optional Producer Tag -->
-    <audio id="a" crossorigin="anonymous" preload="none"></audio>
+    <audio id="a" preload="none"></audio>
     <audio id="producerTagAudio" preload="none"></audio>
   </section>
 
@@ -747,21 +747,32 @@ let smoothWave = new Float32Array(wavePoints);
 let wavePhase = 0;
 
 function initVisualizer() {
-  if (analyser) return;
+  if (analyser) {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return true;
+  }
+
   const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtxClass) return;
+  if (!AudioCtxClass) return false;
 
   try {
     audioCtx = new AudioCtxClass();
     const source = audioCtx.createMediaElementSource(audio);
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.8;
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.72;
     source.connect(analyser);
     analyser.connect(audioCtx.destination);
     freqData = new Uint8Array(analyser.frequencyBinCount);
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return true;
   } catch (e) {
-    console.warn('Audio Context initialization deferred', e);
+    console.warn('Audio Context error:', e);
+    return false;
   }
 }
 
@@ -807,7 +818,10 @@ function drawVisualizer() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const width = canvas.offsetWidth;
   const height = canvas.offsetHeight;
-  if (!width || !height) return;
+  if (!width || !height) {
+    animId = requestAnimationFrame(drawVisualizer);
+    return;
+  }
 
   if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
     canvas.width = Math.round(width * dpr);
@@ -819,36 +833,43 @@ function drawVisualizer() {
   ctx.clearRect(0, 0, width, height);
 
   const baselineY = height - 6;
-  const maxAmp = Math.max(12, height - 20);
+  const maxAmp = Math.max(14, height - 18);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isLive = Boolean(analyser && freqData && !audio.paused && audioCtx && audioCtx.state === 'running');
 
   if (!reducedMotion) {
-    wavePhase += audio.paused ? 0.02 : 0.05;
+    wavePhase += isLive ? 0.06 : 0.02;
+  }
+
+  if (isLive) {
+    analyser.getByteFrequencyData(freqData);
   }
 
   const points = [];
-  const activeBins = freqData ? Math.max(wavePoints, Math.floor(freqData.length * 0.65)) : wavePoints;
-
-  if (analyser && !audio.paused && freqData) {
-    analyser.getByteFrequencyData(freqData);
-  }
+  const usableBins = freqData ? Math.max(wavePoints, Math.floor(freqData.length * 0.55)) : wavePoints;
 
   for (let p = 0; p < wavePoints; p++) {
     const t = p / (wavePoints - 1);
     const edgeFade = Math.sin(t * Math.PI);
 
-    let target = 0.14 + Math.sin(wavePhase + p * 0.28) * 0.06;
+    let target = 0.14 + Math.sin(wavePhase + p * 0.28) * 0.05;
 
-    if (analyser && !audio.paused && freqData) {
-      const startBin = Math.floor(t * activeBins);
-      const endBin = Math.max(startBin + 1, Math.floor(((p + 1) / wavePoints) * activeBins));
+    if (isLive && freqData) {
+      const startBin = Math.floor(t * usableBins);
+      const endBin = Math.max(startBin + 1, Math.floor(((p + 1) / wavePoints) * usableBins));
+      let peak = 0;
       let sum = 0;
-      for (let b = startBin; b < endBin; b++) sum += freqData[b];
-      const level = sum / (endBin - startBin) / 255;
-      target = 0.08 + Math.pow(level, 1.15) * 0.92;
+      for (let b = startBin; b < endBin; b++) {
+        const v = freqData[b];
+        sum += v;
+        if (v > peak) peak = v;
+      }
+      const blended = ((sum / (endBin - startBin)) * 0.45 + peak * 0.55) / 255;
+      const bassBoost = t < 0.35 ? 1.25 : 1.05;
+      target = Math.min(1, 0.06 + Math.pow(blended * bassBoost, 0.85) * 0.94);
     }
 
-    const rate = target > smoothWave[p] ? 0.52 : 0.2;
+    const rate = target > smoothWave[p] ? 0.65 : 0.22;
     smoothWave[p] += (target - smoothWave[p]) * rate;
 
     const x = t * width;
@@ -979,6 +1000,7 @@ function loadTrack(n, play = false) {
   renderTracklist();
 
   if (play) {
+    initVisualizer();
     audio.play().catch(() => {});
   }
 }
@@ -1022,7 +1044,6 @@ function checkUrlHashOnLoad() {
 function togglePlay() {
   if (audio.paused) {
     initVisualizer();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     audio.play().catch(() => {});
   } else {
     audio.pause();
@@ -1121,7 +1142,10 @@ $('searchInput').oninput = e => {
 
 $('list').onclick = e => {
   const btn = e.target.closest('button');
-  if (btn) loadTrack(+btn.dataset.n, true);
+  if (btn) {
+    initVisualizer();
+    loadTrack(+btn.dataset.n, true);
+  }
 };
 
 $('vol').oninput = e => audio.volume = e.target.value;
@@ -1129,13 +1153,12 @@ $('seek').oninput = e => { if (isFinite(audio.duration)) audio.currentTime = e.t
 
 audio.onplay = () => {
   $('pi').innerHTML = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
-  drawVisualizer();
+  initVisualizer();
   scheduleProducerTag();
 };
 
 audio.onpause = () => {
   $('pi').innerHTML = '<path d="M8 5v14l11-7z"/>';
-  drawVisualizer();
   stopProducerTagSchedule();
 };
 
