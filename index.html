@@ -24,54 +24,47 @@ html{scroll-behavior:smooth}
 body{
   background:linear-gradient(160deg,#E5390B 0%,#D4146A 55%,#5B2BD6 100%) fixed;
   color:var(--text);
-  font:400 1.05rem/1.6 'DM Sans',system-ui,sans-serif
+  font:400 1.05rem/1.6 'DM Sans',system-ui,sans-serif;
+  text-align:left
 }
 a{color:inherit}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .wrap{max-width:1040px;margin:0 auto;padding:0 1.25rem}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;padding:1.1rem 0}
-.logo{font:800 1rem 'Bricolage Grotesque',sans-serif;color:#fff;text-decoration:none}
-nav a{margin-left:1.4rem;font-weight:700;text-decoration:none}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;padding:1.1rem 0}
+.logo{font:800 1rem/1 'Bricolage Grotesque',sans-serif;color:#fff;text-decoration:none}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:1.4rem}
+nav a{font-weight:700;line-height:1.2;text-decoration:none}
 nav a:hover{color:var(--yellow)}
-.hero{padding:3rem 0 2rem}
+.hero{padding:3.25rem 0 2.25rem;text-align:center}
 h1{
   font:800 clamp(2.4rem,10.5vw,7.5rem)/.95 'Bricolage Grotesque',sans-serif;
   letter-spacing:-.03em;
-  color:#fff
+  color:#fff;
+  text-align:center
 }
-.hero p{margin-top:1.6rem;max-width:34ch;font-size:1.25rem;color:var(--mute)}
-.eq{
-  display:flex;
-  gap:5px;
-  align-items:center;
-  height:36px;
-  margin-top:1.75rem;
-  opacity:.88
+.hero p{
+  margin:1.6rem auto 0;
+  max-width:34ch;
+  font-size:1.25rem;
+  line-height:1.5;
+  color:var(--mute)
 }
-.eq i{
-  width:4px;
-  height:14%;
-  border-radius:999px;
-  background:rgba(255,255,255,.85);
-  transition:height 85ms ease-out
-}
-.eq i:nth-child(4n){background:var(--yellow)}
-.playing.eq-fallback .eq i{animation:sleekBar 1.1s ease-in-out infinite alternate}
-@keyframes sleekBar{to{height:76%}}
 section{padding:3rem 0}
-h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Bricolage Grotesque',sans-serif;margin-bottom:1.5rem}
+h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Bricolage Grotesque',sans-serif;margin-bottom:1.5rem;text-align:left}
 .player{
   display:grid;
   grid-template-columns:1fr 1fr;
+  align-items:start;
   gap:1.75rem;
   padding:1.75rem;
   border-radius:28px;
   background:var(--panel);
   color:var(--bg)
 }
+.now{display:flex;flex-direction:column}
 .now h3{font:800 1.5rem/1.2 'Bricolage Grotesque',sans-serif;color:var(--accent)}
-.now p,.time,.vol{color:#5E4380}
+.now p{margin-top:.2rem;line-height:1.4;color:#5E4380}
 .ctrl{display:flex;align-items:center;gap:.65rem;margin:1.3rem 0;flex-wrap:wrap}
 .ctrl button{
   position:relative;
@@ -110,28 +103,75 @@ h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Bricolage Grotesque',sans-serif;margin
 .ctrl .big:hover{background:var(--bg)}
 svg{width:48%;height:48%;fill:currentColor}
 input[type=range]{width:100%;accent-color:var(--accent)}
-.time{display:flex;justify-content:space-between;font-size:.9rem}
-.vol{display:flex;align-items:center;gap:.6rem;margin-top:1rem;font-size:.9rem}
+.time{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin-top:.25rem;
+  font-size:.9rem;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+  color:#5E4380
+}
+.meter{
+  width:100%;
+  height:3px;
+  margin-top:.65rem;
+  border-radius:999px;
+  background:rgba(42,10,74,.1);
+  overflow:hidden
+}
+.meter-fill{
+  width:0%;
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,var(--accent),var(--pink));
+  transition:width 75ms linear
+}
+.playing.meter-fallback .meter-fill{animation:meterPulse .9s ease-in-out infinite alternate}
+@keyframes meterPulse{
+  from{width:18%}
+  to{width:84%}
+}
+.vol{
+  display:flex;
+  align-items:center;
+  gap:.6rem;
+  margin-top:1rem;
+  font-size:.9rem;
+  line-height:1.2;
+  color:#5E4380
+}
 .vol input{max-width:140px}
-#msg{margin-top:.8rem;color:#B0004A;font-size:.95rem;min-height:1.4em}
+#msg{margin-top:.8rem;color:#B0004A;font-size:.95rem;line-height:1.35;min-height:1.35em}
 .track-col{display:flex;flex-direction:column;gap:.75rem}
-.filters{display:flex;flex-wrap:wrap;gap:.45rem}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .filter-btn{
   padding:.38rem .85rem;
   border-radius:999px;
   font-size:.88rem;
   font-weight:700;
+  line-height:1.2;
   background:rgba(42,10,74,.09);
   color:var(--bg)
 }
 .filter-btn:hover{background:rgba(42,10,74,.18)}
 .filter-btn.on{background:var(--accent);color:#fff}
 ul{list-style:none;padding:0;display:grid;gap:.4rem;max-height:300px;overflow:auto;align-content:start}
-li button{display:flex;flex-direction:column;width:100%;padding:.7rem 1rem;border-radius:14px;text-align:left}
+li button{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:.12rem;
+  width:100%;
+  padding:.7rem 1rem;
+  border-radius:14px;
+  text-align:left
+}
 li button:hover{background:rgba(42,10,74,.08)}
 li button.on{background:var(--bg);color:#fff}
-.tt{font-weight:700}
-.meta{font-size:.88rem;opacity:.8}
+.tt{font-weight:700;line-height:1.3}
+.meta{font-size:.88rem;line-height:1.35;opacity:.82}
 .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem}
 .tier{display:flex;flex-direction:column;padding:1.75rem;border-radius:24px;color:var(--bg)}
 .tier:nth-child(1){background:#fff}
@@ -157,12 +197,15 @@ li button.on{background:var(--bg);color:#fff}
 .tier:nth-child(3) .btn:hover{background:#fff}
 .about p{max-width:62ch;margin-bottom:1rem}
 .about a{color:var(--yellow);font-weight:700}
-footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
-@media(max-width:760px){.player{grid-template-columns:1fr}nav a{margin:0 1rem 0 0}}
+footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem;line-height:1.4}
+@media(max-width:760px){
+  .player{grid-template-columns:1fr}
+  nav{gap:1rem}
+}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .eq i{transition:none}
-  .playing.eq-fallback .eq i{animation:none}
+  .meter-fill{transition:none}
+  .playing.meter-fallback .meter-fill{animation:none}
 }
 </style>
 </head>
@@ -176,7 +219,6 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
   <div class="hero" id="top">
     <h1>ILLMATIC<br>BEATS</h1>
     <p>Original instrumentals, ready to record over and ready to license.</p>
-    <div class="eq" id="eq" aria-hidden="true"></div>
   </div>
 
   <section id="beats">
@@ -194,6 +236,7 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
         </div>
         <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">
         <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="meterFill"></div></div>
         <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9"></label>
         <div id="msg" role="status"></div>
       </div>
@@ -258,22 +301,8 @@ let repeatMode = 'off';
 let shuffled = false;
 let history = [];
 
-// Sleek equalizer bars: 16 slim bars
-const eq = $('eq');
-const BAR_COUNT = 16;
-const bars = [];
-const restingHeights = [];
-
-for (let n = 0; n < BAR_COUNT; n++){
-  const b = document.createElement('i');
-  const rest = 12 + Math.sin((n / (BAR_COUNT - 1)) * Math.PI) * 6;
-  restingHeights.push(rest);
-  b.style.height = rest + '%';
-  b.style.animationDuration = (.85 + (n % 5) * .14) + 's';
-  b.style.animationDelay = (-(n * .09)) + 's';
-  eq.appendChild(b);
-  bars.push(b);
-}
+// Single-line beat meter
+const meterFill = $('meterFill');
 
 // Web Audio API beat analyzer
 let audioCtx = null;
@@ -285,7 +314,7 @@ function initAudioAnalyser(){
   if (analyser) return true;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) {
-    document.body.classList.add('eq-fallback');
+    document.body.classList.add('meter-fallback');
     return false;
   }
   try {
@@ -293,21 +322,19 @@ function initAudioAnalyser(){
     const source = audioCtx.createMediaElementSource(a);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.82;
+    analyser.smoothingTimeConstant = 0.78;
     source.connect(analyser);
     analyser.connect(audioCtx.destination);
     freqData = new Uint8Array(analyser.frequencyBinCount);
     return true;
   } catch (err) {
-    document.body.classList.add('eq-fallback');
+    document.body.classList.add('meter-fallback');
     return false;
   }
 }
 
-function resetVisuals(){
-  for (let n = 0; n < bars.length; n++){
-    bars[n].style.height = restingHeights[n] + '%';
-  }
+function resetMeter(){
+  meterFill.style.width = '0%';
 }
 
 function drawBeat(){
@@ -317,19 +344,15 @@ function drawBeat(){
   }
   analyser.getByteFrequencyData(freqData);
 
-  const usableBins = Math.max(BAR_COUNT, Math.floor(freqData.length * 0.6));
-  for (let n = 0; n < BAR_COUNT; n++){
-    const startBin = Math.floor(Math.pow(n / BAR_COUNT, 1.3) * usableBins);
-    const endBin = Math.max(startBin + 1, Math.floor(Math.pow((n + 1) / BAR_COUNT, 1.3) * usableBins));
-
-    let sum = 0;
-    for (let b = startBin; b < endBin; b++){
-      sum += freqData[b];
-    }
-    const avg = sum / (endBin - startBin) / 255;
-    const heightPct = Math.min(78, Math.max(restingHeights[n], avg * 82));
-    bars[n].style.height = heightPct.toFixed(1) + '%';
+  // Average low-to-mid energy across the first half of frequency bins
+  const binLimit = Math.max(1, Math.floor(freqData.length * 0.5));
+  let sum = 0;
+  for (let b = 0; b < binLimit; b++){
+    sum += freqData[b];
   }
+  const avg = sum / binLimit / 255;
+  const pct = Math.min(100, Math.max(4, Math.pow(avg, 1.1) * 100));
+  meterFill.style.width = pct.toFixed(1) + '%';
 
   rafId = requestAnimationFrame(drawBeat);
 }
@@ -391,7 +414,7 @@ function load(n, play, recordHistory = true){
   $('msg').textContent = '';
   $('seek').value = 0; $('cur').textContent = '0:00'; $('dur').textContent = '0:00';
   updateLicenseLinks(t);
-  resetVisuals();
+  resetMeter();
   render();
   if (play) a.play().catch(() => {});
 }
@@ -513,7 +536,7 @@ a.onpause = () => {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
-  resetVisuals();
+  resetMeter();
 };
 a.onended = () => {
   if (repeatMode === 'one') {
