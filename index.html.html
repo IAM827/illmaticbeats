@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ILLMATIC BEATS</title>
+<meta name="description" content="Original beats by ILLMATIC BEATS. Listen, then license.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14104A;--panel:#211B73;--pink:#FF3D8B;--yellow:#FFD233;--cyan:#2DE2E6;--text:#F6F3FF;--mute:#B9B3F0}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 1.05rem/1.6 'DM Sans',system-ui,sans-serif}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 1.25rem}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;padding:1.1rem 0}
+.logo{font:900 1rem 'Unbounded',sans-serif;color:var(--yellow);text-decoration:none}
+nav a{margin-left:1.4rem;font-weight:700;text-decoration:none}
+nav a:hover{color:var(--pink)}
+.hero{padding:3rem 0 2rem}
+h1{font:900 clamp(2.4rem,10.5vw,7.5rem)/.95 'Unbounded',sans-serif;letter-spacing:-.02em;color:var(--yellow);text-shadow:.045em .045em 0 var(--pink)}
+.hero p{margin-top:1.6rem;max-width:34ch;font-size:1.25rem;color:var(--mute)}
+.eq{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:2rem}
+.eq i{flex:1;max-width:14px;border-radius:3px;background:var(--cyan)}
+.eq i:nth-child(3n){background:var(--pink)}
+.eq i:nth-child(3n+1){background:var(--yellow)}
+.playing .eq i{animation:bar .9s ease-in-out infinite alternate}
+@keyframes bar{to{height:100%}}
+section{padding:3rem 0}
+h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Unbounded',sans-serif;margin-bottom:1.5rem}
+.player{display:grid;grid-template-columns:1fr 1fr;gap:1.75rem;padding:1.75rem;border-radius:28px;background:var(--panel)}
+.now h3{font:800 1.5rem/1.2 'Unbounded',sans-serif;color:var(--cyan)}
+.now p{color:var(--mute)}
+.ctrl{display:flex;align-items:center;gap:.8rem;margin:1.3rem 0}
+.ctrl button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12)}
+.ctrl button:hover{background:rgba(255,255,255,.22)}
+.ctrl .big{width:68px;height:68px;background:var(--pink);color:var(--bg)}
+.ctrl .big:hover{background:var(--yellow)}
+svg{width:50%;height:50%;fill:currentColor}
+input[type=range]{width:100%;accent-color:var(--yellow)}
+.time{display:flex;justify-content:space-between;font-size:.9rem;color:var(--mute)}
+.vol{display:flex;align-items:center;gap:.6rem;margin-top:1rem;font-size:.9rem;color:var(--mute)}
+.vol input{max-width:140px}
+#msg{margin-top:.8rem;color:var(--yellow);font-size:.95rem;min-height:1.4em}
+ul{list-style:none;padding:0;display:grid;gap:.4rem;max-height:340px;overflow:auto;align-content:start}
+li button{display:flex;flex-direction:column;width:100%;padding:.7rem 1rem;border-radius:14px;text-align:left}
+li button:hover{background:rgba(255,255,255,.1)}
+li button.on{background:var(--yellow);color:var(--bg)}
+.tt{font-weight:700}
+.meta{font-size:.88rem;opacity:.8}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem}
+.tier{display:flex;flex-direction:column;padding:1.75rem;border-radius:24px;color:var(--bg)}
+.tier:nth-child(1){background:var(--cyan)}
+.tier:nth-child(2){background:var(--yellow)}
+.tier:nth-child(3){background:var(--pink)}
+.tier h3{font:800 1.15rem 'Unbounded',sans-serif}
+.price{font:900 2.4rem 'Unbounded',sans-serif;margin:.6rem 0}
+.tier ul{display:block;max-height:none;margin-bottom:1.4rem;flex:1}
+.tier li{padding:.35rem 0;border-top:2px solid rgba(20,16,74,.18)}
+.btn{display:inline-block;padding:.8rem 1.4rem;border-radius:999px;background:var(--bg);color:var(--text);font-weight:700;text-align:center;text-decoration:none}
+.btn:hover{background:#000}
+.about p{max-width:62ch;margin-bottom:1rem}
+.about a{color:var(--cyan);font-weight:700}
+footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
+@media(max-width:760px){.player{grid-template-columns:1fr}nav a{margin:0 1rem 0 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.playing .eq i{animation:none}}
+</style>
+<style>
+h1,h2,.logo,.now h3,.tier h3,.price{font-family:'Bricolage Grotesque',sans-serif;font-weight:800}
+:root{--bg:#2A0A4A;--text:#fff;--mute:rgba(255,255,255,.9);--yellow:#FFE14D;--cyan:#FFE14D;--pink:#E0166B}
+body{background:linear-gradient(160deg,#E5390B 0%,#D4146A 55%,#5B2BD6 100%) fixed}
+h1{color:#fff;text-shadow:none;letter-spacing:-.03em}
+.logo{color:#fff}
+.eq i{background:#fff}.eq i:nth-child(3n){background:#FFE14D}.eq i:nth-child(3n+1){background:#2A0A4A}
+.player{background:#fff;color:#2A0A4A}
+.now h3{color:#C4115C}
+.now p,.time,.vol{color:#5E4380}
+.ctrl button{background:rgba(42,10,74,.1)}
+.ctrl button:hover{background:rgba(42,10,74,.2)}
+.ctrl .big{background:#C4115C;color:#fff}
+.ctrl .big:hover{background:#2A0A4A}
+li button:hover{background:rgba(42,10,74,.08)}
+li button.on{background:#2A0A4A;color:#fff}
+#msg{color:#B0004A}
+input[type=range]{accent-color:#C4115C}
+.tier:nth-child(1){background:#fff}
+.tier:nth-child(3){background:#2A0A4A;color:#fff}
+.tier:nth-child(3) li{border-color:rgba(255,255,255,.25)}
+.tier:nth-child(3) .btn{background:#FFE14D;color:#2A0A4A}
+footer{color:rgba(255,255,255,.9)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#top">ILLMATIC BEATS</a>
+    <nav><a href="#beats">Beats</a><a href="#licensing">Licensing</a><a href="#about">About</a></nav>
+  </header>
+
+  <div class="hero" id="top">
+    <h1>ILLMATIC<br>BEATS</h1>
+    <p>Original instrumentals, ready to record over and ready to license.</p>
+    <div class="eq" id="eq" aria-hidden="true"></div>
+  </div>
+
+  <section id="beats">
+    <h2>Listen</h2>
+    <div class="player">
+      <div class="now">
+        <h3 id="now">&nbsp;</h3>
+        <p id="sub">&nbsp;</p>
+        <div class="ctrl">
+          <button id="prev" aria-label="Previous beat"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9 12l10-7v14z"/></svg></button>
+          <button id="play" class="big" aria-label="Play"><svg viewBox="0 0 24 24" id="pi"><path d="M8 5v14l11-7z"/></svg></button>
+          <button id="next" aria-label="Next beat"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l10 7L5 19z"/></svg></button>
+        </div>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek">
+        <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+        <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.9"></label>
+        <div id="msg" role="status"></div>
+      </div>
+      <ul id="list" aria-label="Beat list"></ul>
+    </div>
+    <audio id="a" preload="none"></audio>
+  </section>
+
+  <section id="licensing">
+    <h2>Licensing</h2>
+    <!-- EDIT: prices, terms and the email address below are placeholders. -->
+    <div class="tiers">
+      <div class="tier">
+        <h3>MP3 Lease</h3>
+        <div class="price">$29</div>
+        <ul><li>High-quality MP3 file</li><li>Up to 50,000 streams</li><li>1 song, non-exclusive</li><li>Credit: Prod. by ILLMATIC BEATS</li></ul>
+        <a class="btn" href="mailto:hello@illmaticbeats.com?subject=MP3%20Lease">Get this license</a>
+      </div>
+      <div class="tier">
+        <h3>WAV Lease</h3>
+        <div class="price">$59</div>
+        <ul><li>WAV and MP3 files</li><li>Up to 250,000 streams</li><li>1 music video</li><li>Credit: Prod. by ILLMATIC BEATS</li></ul>
+        <a class="btn" href="mailto:hello@illmaticbeats.com?subject=WAV%20Lease">Get this license</a>
+      </div>
+      <div class="tier">
+        <h3>Exclusive</h3>
+        <div class="price">$299</div>
+        <ul><li>WAV and track stems</li><li>Unlimited streams</li><li>Beat removed from the site</li><li>You own the sound, I keep the composition credit</li></ul>
+        <a class="btn" href="mailto:hello@illmaticbeats.com?subject=Exclusive%20License">Get this license</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="about">
+    <h2>About</h2>
+    <p>ILLMATIC BEATS is a producer making hip-hop, trap and R&amp;B instrumentals for artists who want a sound of their own. Every beat here is original and available to license.</p>
+    <p>Heard something you like? Pick a license above. Want something built from scratch? <a href="mailto:hello@illmaticbeats.com">Email me</a> about custom work.</p>
+  </section>
+
+  <footer>&copy; <span id="yr"></span> ILLMATIC BEATS &middot; illmaticbeats.com</footer>
+</div>
+
+<script>
+// EDIT: one entry per beat. "src" is the path or URL to the audio file.
+const tracks = [
+  {title:"Midnight Run", genre:"Boom Bap", bpm:92,  key:"F# min", src:"audio/midnight-run.mp3"},
+  {title:"Gold Teeth",   genre:"Trap",     bpm:140, key:"C min",  src:"audio/gold-teeth.mp3"},
+  {title:"Slow Burn",    genre:"R&B",      bpm:78,  key:"A min",  src:"audio/slow-burn.mp3"}
+];
+
+const $ = id => document.getElementById(id), a = $('a');
+const fmt = s => isFinite(s) ? Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0') : '0:00';
+const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+let i = 0;
+
+function render(){
+  $('list').innerHTML = tracks.map((t,n) =>
+    `<li><button data-n="${n}" class="${n===i?'on':''}"><span class="tt">${t.title}</span><span class="meta">${t.genre} &middot; ${t.bpm} BPM &middot; ${t.key}</span></button></li>`).join('');
+}
+function load(n, play){
+  i = (n + tracks.length) % tracks.length;
+  const t = tracks[i];
+  a.src = t.src;
+  $('now').textContent = t.title;
+  $('sub').textContent = `${t.genre} \u00b7 ${t.bpm} BPM \u00b7 ${t.key}`;
+  $('msg').textContent = '';
+  $('seek').value = 0; $('cur').textContent = '0:00'; $('dur').textContent = '0:00';
+  render();
+  if (play) a.play().catch(() => {});
+}
+function toggle(){ a.paused ? a.play().catch(() => {}) : a.pause(); }
+
+$('play').onclick = toggle;
+$('prev').onclick = () => load(i-1, !a.paused);
+$('next').onclick = () => load(i+1, !a.paused);
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) load(+b.dataset.n, true); };
+$('vol').oninput = e => a.volume = e.target.value;
+$('seek').oninput = e => { if (isFinite(a.duration)) a.currentTime = e.target.value / 1000 * a.duration; };
+
+a.onplay = () => { document.body.classList.add('playing'); $('pi').innerHTML = PAUSE; $('play').setAttribute('aria-label','Pause'); };
+a.onpause = () => { document.body.classList.remove('playing'); $('pi').innerHTML = PLAY; $('play').setAttribute('aria-label','Play'); };
+a.onended = () => load(i+1, true);
+a.onloadedmetadata = () => $('dur').textContent = fmt(a.duration);
+a.ontimeupdate = () => { $('cur').textContent = fmt(a.currentTime); if (a.duration) $('seek').value = a.currentTime / a.duration * 1000; };
+a.onerror = () => { $('msg').textContent = `Couldn't load ${tracks[i].src}. Check the file name and folder.`; };
+
+// Equalizer bars: random resting heights and speeds
+const eq = $('eq');
+for (let n = 0; n < 28; n++){
+  const b = document.createElement('i');
+  b.style.height = (8 + Math.random()*22) + '%';
+  b.style.animationDuration = (.45 + Math.random()*.7) + 's';
+  b.style.animationDelay = (-Math.random()) + 's';
+  eq.appendChild(b);
+}
+$('yr').textContent = new Date().getFullYear();
+a.volume = .9;
+load(0, false);
+</script>
+</body>
+</html>
