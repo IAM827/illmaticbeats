@@ -42,10 +42,17 @@ h1{
 }
 .hero p{margin-top:1.6rem;max-width:34ch;font-size:1.25rem;color:var(--mute)}
 .eq{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:2rem}
-.eq i{flex:1;max-width:14px;border-radius:3px;background:#fff}
+.eq i{
+  flex:1;
+  max-width:14px;
+  height:8%;
+  border-radius:3px;
+  background:#fff;
+  transition:height 55ms linear
+}
 .eq i:nth-child(3n){background:var(--yellow)}
 .eq i:nth-child(3n+1){background:var(--bg)}
-.playing .eq i{animation:bar .9s ease-in-out infinite alternate}
+.playing.eq-fallback .eq i{animation:bar .9s ease-in-out infinite alternate}
 @keyframes bar{to{height:100%}}
 section{padding:3rem 0}
 h2{font:800 clamp(1.5rem,4vw,2.3rem)/1.1 'Bricolage Grotesque',sans-serif;margin-bottom:1.5rem}
@@ -135,7 +142,11 @@ li button.on{background:var(--bg);color:#fff}
 .about a{color:var(--yellow);font-weight:700}
 footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
 @media(max-width:760px){.player{grid-template-columns:1fr}nav a{margin:0 1rem 0 0}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.playing .eq i{animation:none}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .eq i{transition:none}
+  .playing.eq-fallback .eq i{animation:none}
+}
 </style>
 </head>
 <body>
@@ -171,7 +182,7 @@ footer{padding:2.5rem 0;color:var(--mute);font-size:.9rem}
       </div>
       <ul id="list" aria-label="Beat list"></ul>
     </div>
-    <audio id="a" preload="none"></audio>
+    <audio id="a" preload="none" crossorigin="anonymous"></audio>
   </section>
 
   <section id="licensing">
@@ -225,6 +236,85 @@ let repeatMode = 'off';
 let shuffled = false;
 let history = [];
 
+// Equalizer bars: 28 frequency-mapped bars
+const eq = $('eq');
+const BAR_COUNT = 28;
+const bars = [];
+const restingHeights = [];
+
+for (let n = 0; n < BAR_COUNT; n++){
+  const b = document.createElement('i');
+  const rest = 8 + Math.random() * 14;
+  restingHeights.push(rest);
+  b.style.height = rest + '%';
+  b.style.animationDuration = (.45 + Math.random() * .7) + 's';
+  b.style.animationDelay = (-Math.random()) + 's';
+  eq.appendChild(b);
+  bars.push(b);
+}
+
+// Web Audio API beat analyzer
+let audioCtx = null;
+let analyser = null;
+let freqData = null;
+let rafId = null;
+
+function initAudioAnalyser(){
+  if (analyser) return true;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    document.body.classList.add('eq-fallback');
+    return false;
+  }
+  try {
+    audioCtx = new AudioContextClass();
+    const source = audioCtx.createMediaElementSource(a);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.72;
+    source.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    return true;
+  } catch (err) {
+    document.body.classList.add('eq-fallback');
+    return false;
+  }
+}
+
+function resetBars(){
+  for (let n = 0; n < bars.length; n++){
+    bars[n].style.height = restingHeights[n] + '%';
+  }
+}
+
+function drawBeat(){
+  if (!analyser || !freqData || a.paused) {
+    rafId = null;
+    return;
+  }
+  analyser.getByteFrequencyData(freqData);
+
+  // Focus on lower/mid-bass/snare bins where kicks and beats punch hardest
+  const usableBins = Math.max(BAR_COUNT, Math.floor(freqData.length * 0.65));
+  for (let n = 0; n < BAR_COUNT; n++){
+    // Slightly favor sub/low-mid frequencies on the left for stronger kick/beat response
+    const startBin = Math.floor(Math.pow(n / BAR_COUNT, 1.35) * usableBins);
+    const endBin = Math.max(startBin + 1, Math.floor(Math.pow((n + 1) / BAR_COUNT, 1.35) * usableBins));
+
+    let sum = 0;
+    for (let b = startBin; b < endBin; b++){
+      sum += freqData[b];
+    }
+    const avg = sum / (endBin - startBin) / 255; // 0..1
+    const punch = Math.pow(avg, 1.15);
+    const heightPct = Math.min(100, Math.max(restingHeights[n], punch * 100));
+    bars[n].style.height = heightPct.toFixed(1) + '%';
+  }
+
+  rafId = requestAnimationFrame(drawBeat);
+}
+
 function render(){
   $('list').innerHTML = tracks.map((t,n) =>
     `<li><button data-n="${n}" class="${n===i?'on':''}"><span class="tt">${t.title}</span><span class="meta">${t.genre} &middot; ${t.bpm} BPM &middot; ${t.key}</span></button></li>`).join('');
@@ -242,6 +332,7 @@ function load(n, play, recordHistory = true){
   $('sub').textContent = `${t.genre} \u00b7 ${t.bpm} BPM \u00b7 ${t.key}`;
   $('msg').textContent = '';
   $('seek').value = 0; $('cur').textContent = '0:00'; $('dur').textContent = '0:00';
+  resetBars();
   render();
   if (play) a.play().catch(() => {});
 }
@@ -325,8 +416,28 @@ $('list').onclick = e => { const b = e.target.closest('button'); if (b) load(+b.
 $('vol').oninput = e => a.volume = e.target.value;
 $('seek').oninput = e => { if (isFinite(a.duration)) a.currentTime = e.target.value / 1000 * a.duration; };
 
-a.onplay = () => { document.body.classList.add('playing'); $('pi').innerHTML = PAUSE; $('play').setAttribute('aria-label','Pause'); };
-a.onpause = () => { document.body.classList.remove('playing'); $('pi').innerHTML = PLAY; $('play').setAttribute('aria-label','Play'); };
+a.onplay = () => {
+  document.body.classList.add('playing');
+  $('pi').innerHTML = PAUSE;
+  $('play').setAttribute('aria-label','Pause');
+  const ready = initAudioAnalyser();
+  if (ready && audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  if (ready && !rafId) {
+    rafId = requestAnimationFrame(drawBeat);
+  }
+};
+a.onpause = () => {
+  document.body.classList.remove('playing');
+  $('pi').innerHTML = PLAY;
+  $('play').setAttribute('aria-label','Play');
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  resetBars();
+};
 a.onended = () => {
   if (repeatMode === 'one') {
     a.currentTime = 0;
@@ -339,20 +450,9 @@ a.onloadedmetadata = () => $('dur').textContent = fmt(a.duration);
 a.ontimeupdate = () => { $('cur').textContent = fmt(a.currentTime); if (a.duration) $('seek').value = a.currentTime / a.duration * 1000; };
 a.onerror = () => { $('msg').textContent = `Couldn't load ${tracks[i].src}. Check the file name and folder.`; };
 
-// Equalizer bars: random resting heights and speeds
-const eq = $('eq');
-for (let n = 0; n < 28; n++){
-  const b = document.createElement('i');
-  b.style.height = (8 + Math.random()*22) + '%';
-  b.style.animationDuration = (.45 + Math.random()*.7) + 's';
-  b.style.animationDelay = (-Math.random()) + 's';
-  eq.appendChild(b);
-}
 $('yr').textContent = new Date().getFullYear();
 a.volume = .9;
 load(0, false, false);
 </script>
 </body>
 </html>
-
-```
