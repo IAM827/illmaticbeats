@@ -211,9 +211,9 @@ h2 {
 
 .visualizer-container {
   width: 100%;
-  height: 64px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: var(--radius-sm);
+  height: 78px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-md);
   border: 1px solid var(--panel-border);
   margin: 1rem 0;
   overflow: hidden;
@@ -738,10 +738,13 @@ let shuffled = false;
 let producerTagEnabled = true;
 let tagIntervalId = null;
 
-// Audio Visualizer Setup
+// Smooth Glowing Continuous Waveform with Gradient Fill
 const canvas = $('vizCanvas');
 const ctx = canvas.getContext('2d');
 let audioCtx, analyser, freqData, animId;
+const wavePoints = 40;
+let smoothWave = new Float32Array(wavePoints);
+let wavePhase = 0;
 
 function initVisualizer() {
   if (analyser) return;
@@ -752,7 +755,8 @@ function initVisualizer() {
     audioCtx = new AudioCtxClass();
     const source = audioCtx.createMediaElementSource(audio);
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 64;
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.8;
     source.connect(analyser);
     analyser.connect(audioCtx.destination);
     freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -761,34 +765,101 @@ function initVisualizer() {
   }
 }
 
-function drawVisualizer() {
-  const width = canvas.width = canvas.offsetWidth;
-  const height = canvas.height = canvas.offsetHeight;
+function traceSmoothCurve(points, baselineY) {
+  if (points.length < 2) return;
 
-  if (!analyser || audio.paused) {
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-    ctx.fillRect(0, height / 2 - 1, width, 2);
-    return;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+
+  for (let p = 1; p < points.length - 1; p++) {
+    const midX = (points[p].x + points[p + 1].x) / 2;
+    const midY = (points[p].y + points[p + 1].y) / 2;
+    ctx.quadraticCurveTo(points[p].x, points[p].y, midX, midY);
   }
 
-  analyser.getByteFrequencyData(freqData);
+  const last = points[points.length - 1];
+  ctx.lineTo(last.x, last.y);
+
+  ctx.save();
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 2.25;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0, 240, 255, 0.65)';
+  ctx.shadowBlur = 12;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.lineTo(last.x, baselineY);
+  ctx.lineTo(points[0].x, baselineY);
+  ctx.closePath();
+
+  const fillGrad = ctx.createLinearGradient(0, baselineY - 56, 0, baselineY);
+  fillGrad.addColorStop(0, 'rgba(224, 22, 107, 0.42)');
+  fillGrad.addColorStop(0.55, 'rgba(123, 44, 191, 0.2)');
+  fillGrad.addColorStop(1, 'rgba(224, 22, 107, 0.0)');
+
+  ctx.fillStyle = fillGrad;
+  ctx.fill();
+}
+
+function drawVisualizer() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const width = canvas.offsetWidth;
+  const height = canvas.offsetHeight;
+  if (!width || !height) return;
+
+  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+  }
+
+  ctx.save();
+  ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, width, height);
 
-  const barWidth = (width / freqData.length) * 1.5;
-  let x = 0;
+  const baselineY = height - 6;
+  const maxAmp = Math.max(12, height - 20);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  for (let b = 0; b < freqData.length; b++) {
-    const barHeight = (freqData[b] / 255) * height;
-    const gradient = ctx.createLinearGradient(0, height, 0, 0);
-    gradient.addColorStop(0, '#e0166b');
-    gradient.addColorStop(1, '#00f0ff');
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x, height - barHeight, barWidth - 2, barHeight);
-    x += barWidth;
+  if (!reducedMotion) {
+    wavePhase += audio.paused ? 0.02 : 0.05;
   }
 
+  const points = [];
+  const activeBins = freqData ? Math.max(wavePoints, Math.floor(freqData.length * 0.65)) : wavePoints;
+
+  if (analyser && !audio.paused && freqData) {
+    analyser.getByteFrequencyData(freqData);
+  }
+
+  for (let p = 0; p < wavePoints; p++) {
+    const t = p / (wavePoints - 1);
+    const edgeFade = Math.sin(t * Math.PI);
+
+    let target = 0.14 + Math.sin(wavePhase + p * 0.28) * 0.06;
+
+    if (analyser && !audio.paused && freqData) {
+      const startBin = Math.floor(t * activeBins);
+      const endBin = Math.max(startBin + 1, Math.floor(((p + 1) / wavePoints) * activeBins));
+      let sum = 0;
+      for (let b = startBin; b < endBin; b++) sum += freqData[b];
+      const level = sum / (endBin - startBin) / 255;
+      target = 0.08 + Math.pow(level, 1.15) * 0.92;
+    }
+
+    const rate = target > smoothWave[p] ? 0.52 : 0.2;
+    smoothWave[p] += (target - smoothWave[p]) * rate;
+
+    const x = t * width;
+    const y = baselineY - smoothWave[p] * maxAmp * (0.35 + 0.65 * edgeFade);
+    points.push({ x, y });
+  }
+
+  traceSmoothCurve(points, baselineY);
+  ctx.restore();
+
+  if (animId) cancelAnimationFrame(animId);
   animId = requestAnimationFrame(drawVisualizer);
 }
 
@@ -1064,7 +1135,6 @@ audio.onplay = () => {
 
 audio.onpause = () => {
   $('pi').innerHTML = '<path d="M8 5v14l11-7z"/>';
-  if (animId) cancelAnimationFrame(animId);
   drawVisualizer();
   stopProducerTagSchedule();
 };
@@ -1100,6 +1170,7 @@ $('yr').textContent = new Date().getFullYear();
 audio.volume = 0.9;
 renderFilters();
 checkUrlHashOnLoad();
+drawVisualizer();
 </script>
 </body>
 </html>
